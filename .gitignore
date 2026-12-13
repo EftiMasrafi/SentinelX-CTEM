@@ -1,0 +1,32 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+staticfiles/
+dist/
+
+# Local Docker data and backups
+DockerData/
+DockerDesktopWSL/
+backups/
+*.dump
+*.backup
+*.bak
+*.bak-*
+*.bak_*
+
+# Local reports and sensitive exports
+sentinelx-security-report*.pdf
+pasted_content.txt
+
+# Local runtime data
+*.session
+
+docker-compose.yml.before-edge-backup
+
+git-checkpoints.md
+settings.json
+manus-routes.json

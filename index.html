@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101310" />
+    <meta name="description" content="SentinelX — a lab-first exposure management console. Prototype with simulated data only." />
+    <title>SentinelX — Exposure operations</title>
+    <link rel="icon" type="image/svg+xml" href="/public/favicon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/config.js" defer></script>
+    <!-- demo app.js disabled: live API mode -->
+    <script src="/live-api.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <a class="brand" href="#overview" aria-label="SentinelX overview" data-page="overview">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none"><path d="M20 3.5 34 9v10.5c0 8.5-5.7 14.2-14 17-8.3-2.8-14-8.5-14-17V9l14-5.5Z" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 20h5l2.4-5 4.1 10 2.5-5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29.5" cy="20" r="1.5" fill="currentColor"/></svg>
+          </span>
+          <span class="brand-type"><strong>SENTINEL<span>X</span></strong><small>EXPOSURE OPERATIONS</small></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE</div>
+        <div class="workspace-switcher">
+          <span class="workspace-icon">L</span>
+          <span><strong>Lab environment</strong><small>Demo workspace</small></span>
+        </div>
+
+        <div class="nav-label">OPERATIONS</div>
+        <nav class="primary-nav">
+          <button class="nav-item active" data-page="overview" aria-current="page"><span class="nav-icon" data-icon="grid"></span><span>Overview</span><span class="nav-count">01</span></button>
+          <button class="nav-item" data-page="assets"><span class="nav-icon" data-icon="layers"></span><span>Assets</span><span class="nav-count">06</span></button>
+          <button class="nav-item" data-page="findings"><span class="nav-icon" data-icon="scan"></span><span>Findings</span><span class="nav-badge" id="open-count">—</span></button>
+          <button class="nav-item" data-page="remediation"><span class="nav-icon" data-icon="checklist"></span><span>Remediation</span></button>
+        </nav>
+        <div class="nav-label nav-label-spaced">INTELLIGENCE</div>
+        <nav class="primary-nav">
+          <button class="nav-item" data-page="analytics"><span class="nav-icon" data-icon="chart"></span><span>Analytics</span></button>
+          <button class="nav-item" data-page="reports"><span class="nav-icon" data-icon="file"></span><span>Reports</span></button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="scope-card">
+            <div class="scope-card-head"><span class="status-dot"></span><span>LAB SCOPE ACTIVE</span><span class="scope-info">i</span></div>
+            <p>Authorized targets only.<br />Demo data · no live scanning.</p>
+            <button class="scope-link" data-page="settings">Review scope <span>↗</span></button>
+          </div>
+          <button class="nav-item settings-nav" data-page="settings"><span class="nav-icon" data-icon="settings"></span><span>Settings</span></button>
+          <div class="user-profile">
+            <div class="avatar">SX</div>
+            <span class="user-copy"><strong>Security team</strong><small>Lab analyst</small></span>
+            <span class="more-dots" aria-hidden="true">···</span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-column">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+          <div class="topbar-context"><span class="context-square"></span><span>SECURITY OPERATIONS</span><span class="context-divider">/</span><span class="context-current" id="top-context">OVERVIEW</span></div>
+          <div class="topbar-actions">
+            <label class="global-search"><span data-icon="search"></span><input type="search" id="global-search" placeholder="Search findings, assets…" aria-label="Search findings and assets" /><kbd>⌘ K</kbd></label>
+            <span class="topbar-divider"></span>
+            <button class="icon-button notification-button" aria-label="Notifications" data-action="notifications"><span data-icon="bell"></span><i></i></button>
+            <div class="top-avatar" aria-label="Security team">ST</div>
+          </div>
+        </header>
+        <main class="main-content" id="page-content" tabindex="-1"></main>
+        <footer class="site-footer"><span>© 2026 SENTINELX</span><span>PROTOTYPE BUILD <b>0.9.4</b></span><span class="footer-status"><i></i> LOCAL DEMO MODE</span></footer>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <button class="modal-close" id="modal-close" aria-label="Close dialog">Ã—</button>
+        <div class="modal-icon" data-icon="scan"></div>
+        <div class="eyebrow">AUTHORIZED LAB · SIMULATION</div>
+        <h2 id="modal-title">Run a demo assessment</h2>
+        <p class="modal-copy">This prototype does not run Nmap, OWASP ZAP, or any live checks. The demo action updates the local activity timestamp only.</p>
+        <div class="modal-scope"><span class="status-dot"></span><span><strong>Sandbox targets</strong><small>Juice Shop · DVWA · 192.168.56.0/24 (illustrative)</small></span><span class="scope-approved">IN SCOPE</span></div>
+        <div class="modal-actions"><button class="button button-secondary" id="cancel-scan">Cancel</button><button class="button button-primary" id="confirm-scan"><span data-icon="play"></span> Simulate assessment</button></div>
+      </section>
+    </div>
+    <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>
+

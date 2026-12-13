@@ -1,0 +1,4 @@
+FROM nginx:stable-alpine
+COPY index.html app.js live-api.js config.js styles.css manus-routes.json /usr/share/nginx/html/
+COPY public/ /usr/share/nginx/html/public/
+COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf

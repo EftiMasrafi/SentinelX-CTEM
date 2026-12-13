@@ -1,0 +1,170 @@
+
+name: sentinelx-local
+
+services:
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "127.0.0.1:3000:80"
+    volumes:
+      - ./deploy/nginx/local-config.js:/usr/share/nginx/html/config.js:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - app
+      - edge
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 20s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment: &app_env
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,api
+      CSRF_TRUSTED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      POSTGRES_DB: ${POSTGRES_DB:-sentinelx}
+      POSTGRES_USER: ${POSTGRES_USER:-sentinelx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      ZAP_URL: http://zap:8080
+      ZAP_API_KEY: ${ZAP_API_KEY:?Set ZAP_API_KEY in .env}
+      SENTINELX_LAB_CIDR: 172.30.10.0/24
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_targets && gunicorn sentinelx.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 30"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [app, edge]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=2)"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 20s
+    security_opt: ["no-new-privileges:true"]
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment: *app_env
+    command: ["celery", "-A", "sentinelx", "worker", "--loglevel=INFO", "--concurrency=1", "--max-tasks-per-child=1"]
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      zap:
+        condition: service_healthy
+      juice-shop:
+        condition: service_started
+      dvwa:
+        condition: service_started
+    networks: [app, lab, edge]
+    stop_grace_period: 10m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sentinelx}
+      POSTGRES_USER: ${POSTGRES_USER:-sentinelx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [app]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sentinelx} -d ${POSTGRES_DB:-sentinelx}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    security_opt: ["no-new-privileges:true"]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [app]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    security_opt: ["no-new-privileges:true"]
+
+  zap:
+    image: ghcr.io/zaproxy/zaproxy:stable
+    user: zap
+    environment:
+      ZAP_API_KEY: ${ZAP_API_KEY:?Set ZAP_API_KEY in .env}
+    command:
+      - zap.sh
+      - -daemon
+      - -host
+      - 0.0.0.0
+      - -port
+      - "8080"
+      - -config
+      - api.key=${ZAP_API_KEY:?Set ZAP_API_KEY in .env}
+      - -config
+      - api.addrs.addr.name=^(localhost|127\.0\.0\.1|zap|172\.30\.10\.[0-9]+|172\.19\.[0-9]+\.[0-9]+)$
+      - -config
+      - api.addrs.addr.regex=true
+    networks: [lab, edge]
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --output /dev/null --fail http://127.0.0.1:8080/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 90s
+    security_opt: ["no-new-privileges:true"]
+
+  juice-shop:
+    image: bkimminich/juice-shop:v20.4.0
+    ports:
+      - "127.0.0.1:3001:3000"
+    networks:
+      lab:
+        ipv4_address: 172.30.10.10
+
+  dvwa:
+    image: ghcr.io/digininja/dvwa:502ac15
+    ports:
+      - "127.0.0.1:8081:80"
+    networks:
+      lab:
+        ipv4_address: 172.30.10.11
+
+networks:
+  app:
+    internal: true
+  edge:
+    driver: bridge
+  lab:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.10.0/24
+
+volumes:
+  postgres_data:
+
+
+
+
+
+
